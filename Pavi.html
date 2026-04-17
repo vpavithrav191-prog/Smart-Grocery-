@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Grocery App</title>
+
+<style>
+body{margin:0;font-family:Arial;background:linear-gradient(135deg,#e8f5e9,#e3f2fd);}
+.header{background:#1b5e20;color:white;padding:16px;text-align:center;font-size:20px;font-weight:bold;}
+.container{padding:10px;text-align:center;}
+.card{background:white;padding:15px;margin:10px auto;border-radius:15px;max-width:520px;box-shadow:0 3px 10px rgba(0,0,0,0.15);}
+.catTitle{font-size:22px;font-weight:bold;color:#1b5e20;margin-bottom:10px;}
+.item{display:flex;gap:10px;padding:8px;border-bottom:1px solid #eee;}
+button{padding:12px;margin:6px;border:none;border-radius:25px;color:white;font-weight:bold;}
+.prev{background:#1976d2;} .next{background:#2e7d32;} .reset{background:#c62828;} .show{background:#f57c00;}
+</style>
+</head>
+
+<body>
+
+<!-- LANGUAGE -->
+<div id="langScreen" style="text-align:center;padding:20px;">
+<h2>Select Language</h2>
+<button onclick="setLang('en')">English</button>
+<button onclick="setLang('kn')">ಕನ್ನಡ</button>
+<button onclick="setLang('ta')">தமிழ்</button>
+<button onclick="setLang('te')">తెలుగు</button>
+<button onclick="setLang('hi')">हिन्दी</button>
+</div>
+
+<div id="app" style="display:none;">
+<div class="header">🛒 Smart Grocery App</div>
+
+<div class="container">
+<div class="card" id="card"></div>
+
+<div>
+<button class="prev" onclick="prev()">⬅ Prev</button>
+<button class="next" onclick="next()">Next ➡</button>
+</div>
+
+<div>
+<button class="show" onclick="showSelected()">Show Selected</button>
+<button class="reset" onclick="resetAll()">Reset</button>
+</div>
+
+<div class="card">
+<h3>Selected Items</h3>
+<ul id="selected"></ul>
+</div>
+</div>
+</div>
+
+<script>
+
+let lang="en";
+
+function setLang(l){
+  lang=l;
+  document.getElementById("langScreen").style.display="none";
+  document.getElementById("app").style.display="block";
+  render();
+}
+let data = [
+
+/* RICE */
+{cat:{en:"Rice",kn:"ಅಕ್ಕಿ",ta:"அரிசி",te:"బియ్యం",hi:"चावल"},
+items:[
+{en:"Basmati Rice",kn:"ಬಾಸ್ಮತಿ ಅಕ್ಕಿ",ta:"பாஸ்மதி அரிசி",te:"బాస్మతి బియ్యం",hi:"बासमती चावल"},
+{en:"Ponni Rice",kn:"ಪೊನ್ನಿ ಅಕ್ಕಿ",ta:"பொன்னி அரிசி",te:"పొన్నీ బియ్యం",hi:"पोन्नी चावल"},
+{en:"Idli Rice",kn:"ಇಡ್ಲಿ ಅಕ್ಕಿ",ta:"இட்லி அரிசி",te:"ఇడ్లీ బియ్యం",hi:"इडली चावल"},
+{en:"Red Rice",kn:"ಕೆಂಪು ಅಕ್ಕಿ",ta:"சிவப்பு அரிசி",te:"ఎర్ర బియ్యం",hi:"लाल चावल"},
+{en:"Raw Rice",kn:"ಕಚ್ಚಾ ಅಕ್ಕಿ",ta:"மூல அரிசி",te:"పచ్చి బియ్యం",hi:"कच्चा चावल"},
+{en:"Broken Rice",kn:"ಒಡೆದ ಅಕ್ಕಿ",ta:"உடைந்த அரிசி",te:"బ్రోకెన్ రైస్",hi:"टूटा चावल"}
+]},
+
+/* GRAINS */
+{cat:{en:"Grains",kn:"ಧಾನ್ಯಗಳು",ta:"தானியங்கள்",te:"ధాన్యాలు",hi:"अनाज"},
+items:[
+{en:"Wheat",kn:"ಗೋಧಿ",ta:"கோதுமை",te:"గోధుమ",hi:"गेहूं"},
+{en:"Ragi",kn:"ರಾಗಿ",ta:"ராகி",te:"రాగి",hi:"रागी"},
+{en:"Millet",kn:"ಸಜ್ಜೆ",ta:"கம்பு",te:"సజ్జ",hi:"बाजरा"},
+{en:"Barley",kn:"ಜೋಳ",ta:"பார்லி",te:"బార్లీ",hi:"जौ"},
+{en:"Corn",kn:"ಮಕ್ಕಿ",ta:"மக்காச்சோளம்",te:"మొక్కజొన్న",hi:"मक्का"}
+]},
+
+/* PULSES */
+{cat:{en:"Pulses",kn:"ಬೇಳೆಗಳು",ta:"பருப்புகள்",te:"పప్పులు",hi:"दालें"},
+items:[
+{en:"Toor Dal",kn:"ತೊಗರಿ ಬೇಳೆ",ta:"துவரம் பருப்பு",te:"తూర దాల్",hi:"अरहर दाल"},
+{en:"Moong Dal",kn:"ಹೆಸರು ಬೇಳೆ",ta:"பாசிப்பருப்பு",te:"పెసర పప్పు",hi:"मूंग दाल"},
+{en:"Urad Dal",kn:"ಉದ್ದಿನ ಬೇಳೆ",ta:"உளுந்து",te:"మినప్పప్పు",hi:"उड़द दाल"},
+{en:"Chana",kn:"ಕಡಲೆ",ta:"கடலை",te:"సెనగ",hi:"चना"},
+{en:"Masoor Dal",kn:"ಮಸೂರ ಬೇಳೆ",ta:"மசூர் பருப்பு",te:"మసూర్ దాల్",hi:"मसूर दाल"},
+{en:"Rajma",kn:"ರಾಜ್ಮಾ",ta:"ராஜ்மா",te:"రాజ్మా",hi:"राजमा"},
+{en:"Kabuli Chana",kn:"ಕಬುಲಿ ಕಡಲೆ",ta:"கபுலி கடலை",te:"కబులీ శనగ",hi:"काबुली चना"},
+{en:"Matki",kn:"ಮಟ್ಕಿ",ta:"மட்ட்கி",te:"మట్కి",hi:"मटकी"},
+{en:"Chowli",kn:"ಅಲಸಂದೆ",ta:"அலசந்தை",te:"అలసందలు",hi:"लोबिया"},
+{en:"Sesame Seeds",kn:"ಎಳ್ಳು",ta:"எள்",te:"నువ్వులు",hi:"तिल"},
+{en:"Horse Gram",kn:"ಹುರಳಿ",ta:"கொள்ளு",te:"ఉలవలు",hi:"कुल्थी"}
+]},
+
+/* DRY ITEMS */
+{cat:{en:"Dry Items",kn:"ಒಣ ವಸ್ತುಗಳು",ta:"உலர் பொருட்கள்",te:"ఎండు పదార్థాలు",hi:"सूखे सामान"},
+items:[
+{en:"Groundnut",kn:"ಕಡಲೆಕಾಯಿ",ta:"நிலக்கடலை",te:"వేరుశెనగ",hi:"मूंगफली"},
+{en:"Dry Peas",kn:"ಒಣ ಬಟಾಣಿ",ta:"உலர் பட்டாணி",te:"ఎండు బటానీలు",hi:"सूखी मटर"},
+{en:"Roasted Gram",kn:"ಹುರಿದ ಕಡಲೆ",ta:"வறுத்த கடலை",te:"వేయించిన శనగ",hi:"भुना चना"},
+{en:"Cashew",kn:"ಕಾಜು",ta:"முந்திரி",te:"జీడిపప్పు",hi:"काजू"},
+{en:"Sago",kn:"ಸಬ್ಬಕ್ಕಿ",ta:"சவ்வரிசி",te:"సగ్గుబియ్యం",hi:"साबूदाना"}
+]},
+
+/* SPICES */
+{cat:{en:"Spices",kn:"ಮಸಾಲೆಗಳು",ta:"மசாலா",te:"మసాలాలు",hi:"मसाले"},
+items:[
+{en:"Salt",kn:"ಉಪ್ಪು",ta:"உப்பு",te:"ఉప్పు",hi:"नमक"},
+{en:"Rock Salt",kn:"ಕಲ್ಲು ಉಪ್ಪು",ta:"கல் உப்பு",te:"రాక్ సాల్ట్",hi:"सेंधा नमक"},
+{en:"Sugar",kn:"ಸಕ್ಕರೆ",ta:"சர்க்கரை",te:"చక్కెర",hi:"चीनी"},
+{en:"Jaggery",kn:"ಬೆಲ್ಲ",ta:"வெல்லம்",te:"బెల్లం",hi:"गुड़"},
+{en:"Tamarind",kn:"ಹುಣಸೆ",ta:"புளி",te:"చింతపండు",hi:"इमली"},
+{en:"Dry Chilli",kn:"ಒಣ ಮೆಣಸಿನಕಾಯಿ",ta:"உலர் மிளகாய்",te:"ఎండు మిరపకాయలు",hi:"सूखी मिर्च"},
+{en:"Turmeric Powder",kn:"ಅರಿಶಿನ ಪುಡಿ",ta:"மஞ்சள் தூள்",te:"పసుపు పొడి",hi:"हल्दी पाउडर"},
+{en:"Coriander Seeds",kn:"ಧನಿಯಾ ಬೀಜ",ta:"கொத்தமல்லி விதை",te:"ధనియా గింజలు",hi:"धनिया बीज"},
+{en:"Cumin Seeds",kn:"ಜೀರಿಗೆ",ta:"சீரகம்",te:"జీలకర్ర",hi:"जीरा"},
+{en:"Black Pepper",kn:"ಮೆಣಸು",ta:"மிளகு",te:"మిరియాలు",hi:"काली मिर्च"},
+{en:"Fennel Seeds",kn:"ಸೋಂಪು",ta:"சோம்பு",te:"సోంపు",hi:"सौंफ"},
+{en:"Mustard Seeds",kn:"ಸಾಸಿವೆ",ta:"கடுகு",te:"ఆవాలు",hi:"सरसों"},
+{en:"Cardamom",kn:"ಏಲಕ್ಕಿ",ta:"ஏலக்காய்",te:"ఏలకులు",hi:"इलायची"},
+{en:"Asafoetida",kn:"ಇಂಗು",ta:"பெருங்காயம்",te:"ఇంగువ",hi:"हींग"},
+{en:"Cloves",kn:"ಲವಂಗ",ta:"கிராம்பு",te:"లవంగాలు",hi:"लौंग"}
+]},
+
+/* FLOURS */
+{cat:{en:"Flours",kn:"ಹಿಟ್ಟುಗಳು",ta:"மாவுகள்",te:"పిండులు",hi:"आटे"},
+items:[
+{en:"Wheat Flour",kn:"ಗೋಧಿ ಹಿಟ್ಟು",ta:"கோதுமை மாவு",te:"గోధుమ పిండి",hi:"गेहूं का आटा"},
+{en:"Rice Flour",kn:"ಅಕ್ಕಿ ಹಿಟ್ಟು",ta:"அரிசி மாவு",te:"బియ్యం పిండి",hi:"चावल का आटा"},
+{en:"Maida",kn:"ಮೈದಾ",ta:"மைதா",te:"మైదా",hi:"मैदा"},
+{en:"Besan",kn:"ಬೇಸನ್",ta:"கடலை மாவு",te:"బేసన్",hi:"बेसन"},
+{en:"Rava",kn:"ರವಾ",ta:"ரவை",te:"రవ్వ",hi:"सूजी"},
+{en:"Millet Flour",kn:"ಸಜ್ಜೆ ಹಿಟ್ಟು",ta:"கம்பு மாவு",te:"సజ్జ పిండి",hi:"बाजरा आटा"}
+]},
+
+/* DAIRY */
+{cat:{en:"Dairy",kn:"ಹಾಲು ಉತ್ಪನ್ನಗಳು",ta:"பால் பொருட்கள்",te:"పాల ఉత్పత్తులు",hi:"डेयरी"},
+items:[
+{en:"Milk",kn:"ಹಾಲು",ta:"பால்",te:"పాలు",hi:"दूध"},
+{en:"Butter",kn:"ಬೆಣ್ಣೆ",ta:"வெண்ணெய்",te:"వెన్న",hi:"मक्खन"},
+{en:"Curd",kn:"ಮೊಸರು",ta:"தயிர்",te:"పెరుగు",hi:"दही"},
+{en:"Paneer",kn:"ಪನೀರ್",ta:"பனீர்",te:"పనీర్",hi:"पनीर"},
+{en:"Cheese",kn:"ಚೀಸ್",ta:"சீஸ்",te:"చీజ్",hi:"चीज"},
+{en:"Ghee",kn:"ತುಪ್ಪ",ta:"நெய்",te:"నెయ్యి",hi:"घी"}
+]},
+
+/* SNACKS */
+{cat:{en:"Snacks",kn:"ತಿಂಡಿಗಳು",ta:"ஸ்நாக்ஸ்",te:"స్నాక్స్",hi:"नाश्ता"},
+items:[
+{en:"Biscuits",kn:"ಬಿಸ್ಕಟ್",ta:"பிஸ்கட்",te:"బిస్కెట్లు",hi:"बिस्किट"},
+{en:"Noodles",kn:"ನೂಡಲ್ಸ್",ta:"நூடுல்ஸ்",te:"నూడుల్స్",hi:"नूडल्स"},
+{en:"Pasta",kn:"ಪಾಸ್ತಾ",ta:"பாஸ்தா",te:"పాస్తా",hi:"पास्ता"},
+{en:"Cornflakes",kn:"ಕಾರ್ನ್ ಫ್ಲೇಕ್ಸ್",ta:"கார்ன் ஃப்ளேக்ஸ்",te:"కార్న్ ఫ్లేక్స్",hi:"कॉर्नफ्लेक्स"},
+{en:"Oats",kn:"ಓಟ್ಸ್",ta:"ஓட்ஸ்",te:"ఓట్స్",hi:"ओट्स"},
+{en:"Chips",kn:"ಚಿಪ್ಸ್",ta:"சிப்ஸ்",te:"చిప్స్",hi:"चिप्स"},
+{en:"Mixture",kn:"ಮಿಶ್ರಣ",ta:"மிக்சர்",te:"మిక్స్చర్",hi:"मिक्सचर"}
+]},
+
+/* BEVERAGES */
+{cat:{en:"Beverages",kn:"ಪಾನೀಯಗಳು",ta:"பானங்கள்",te:"పానీయాలు",hi:"पेय"},
+items:[
+{en:"Tea",kn:"ಚಹಾ",ta:"தேநீர்",te:"టీ",hi:"चाय"},
+{en:"Coffee",kn:"ಕಾಫಿ",ta:"காபி",te:"కాఫీ",hi:"कॉफी"},
+{en:"Horlicks",kn:"ಹಾರ್ಲಿಕ್ಸ್",ta:"ஹார்லிக்ஸ்",te:"హార్లిక్స్",hi:"हॉर्लिक्स"},
+{en:"Boost",kn:"ಬೂಸ್ಟ್",ta:"பூஸ்ட்",te:"బూస్ట్",hi:"बूस्ट"},
+{en:"Milk Powder",kn:"ಹಾಲು ಪುಡಿ",ta:"பால் பொடி",te:"పాలు పొడి",hi:"दूध पाउडर"},
+{en:"Green Tea",kn:"ಹಸಿರು ಚಹಾ",ta:"பச்சை தேநீர்",te:"గ్రీన్ టీ",hi:"ग्रीन टी"}
+]},
+
+/* OILS */
+{cat:{en:"Oils",kn:"ಎಣ್ಣೆಗಳು",ta:"எண்ணெய்கள்",te:"నూనెలు",hi:"तेल"},
+items:[
+{en:"Refined Oil",kn:"ಶುದ್ಧ ಎಣ್ಣೆ",ta:"சுத்தமான எண்ணெய்",te:"రిఫైండ్ ఆయిల్",hi:"रिफाइंड तेल"},
+{en:"Coconut Oil",kn:"ತೆಂಗಿನ ಎಣ್ಣೆ",ta:"தேங்காய் எண்ணெய்",te:"కొబ్బరి నూనె",hi:"नारियल तेल"},
+{en:"Groundnut Oil",kn:"ಕಡಲೆ ಎಣ್ಣೆ",ta:"நிலக்கடலை எண்ணெய்",te:"వేరుశెనగ నూనె",hi:"मूंगफली तेल"},
+{en:"Sunflower Oil",kn:"ಸೂರ್ಯಕಾಂತಿ ಎಣ್ಣೆ",ta:"சூரியகாந்தி எண்ணெய்",te:"సన్‌ఫ్లవర్ ఆయిల్",hi:"सूरजमुखी तेल"},
+{en:"Olive Oil",kn:"ಆಲಿವ್ ಎಣ್ಣೆ",ta:"ஆலிவ் எண்ணெய்",te:"ఆలివ్ ఆయిల్",hi:"जैतून का तेल"}
+]},
+
+/* SWEETS */
+{cat:{en:"Sweets",kn:"ಮಿಠಾಯಿಗಳು",ta:"இனிப்புகள்",te:"తీపి పదార్థాలు",hi:"मिठाइयाँ"},
+items:[
+{en:"Sugar Candy",kn:"ಸಕ್ಕರೆ ಕ್ಯಾಂಡಿ",ta:"சர்க்கரை மிட்டாய்",te:"చక్కెర కాండీ",hi:"मिश्री"},
+{en:"Chocolates",kn:"ಚಾಕೊಲೇಟ್",ta:"சாக்லேட்",te:"చాక్లెట్",hi:"चॉकलेट"},
+{en:"Dates",kn:"ಖರ್ಜೂರ",ta:"பேரிச்சம் பழம்",te:"ఖర్జూరం",hi:"खजूर"},
+{en:"Raisins",kn:"ಒಣ ದ್ರಾಕ್ಷಿ",ta:"உலர் திராட்சை",te:"కిస్మిస్",hi:"किशमिश"},
+{en:"Almonds",kn:"ಬಾದಾಮಿ",ta:"பாதாம்",te:"బాదం",hi:"बादाम"},
+{en:"Jaggery Candy",kn:"ಬೆಲ್ಲ ಕ್ಯಾಂಡಿ",ta:"வெல்ல மிட்டாய்",te:"బెల్లం కాండీ",hi:"गुड़ मिठाई"},
+{en:"Honey Sweets",kn:"ಜೇನು ಮಿಠಾಯಿ",ta:"தேன் இனிப்பு",te:"తేనె స్వీట్స్",hi:"शहद मिठाई"}
+]},
+
+/* BAKING */
+{cat:{en:"Baking",kn:"ಬೇಕಿಂಗ್ ಪದಾರ್ಥಗಳು",ta:"பேக்கிங் பொருட்கள்",te:"బేకింగ్ పదార్థాలు",hi:"बेकिंग सामग्री"},
+items:[
+{en:"Baking Soda",kn:"ಬೇಕಿಂಗ್ ಸೋಡಾ",ta:"பேக்கிங் சோடா",te:"బేకింగ్ సోడా",hi:"बेकिंग सोडा"},
+{en:"Baking Powder",kn:"ಬೇಕಿಂಗ್ ಪುಡಿ",ta:"பேக்கிங் பவுடர்",te:"బేకింగ్ పౌడర్",hi:"बेकिंग पाउडर"},
+{en:"Custard Powder",kn:"ಕಸ್ಟರ್ಡ್ ಪುಡಿ",ta:"கஸ்டர்ட் பவுடர்",te:"కస్టర్డ్ పౌడర్",hi:"कस्टर्ड पाउडर"},
+{en:"Cocoa Powder",kn:"ಕೋಕೋ ಪುಡಿ",ta:"கோகோ பவுடர்",te:"కోకో పౌడర్",hi:"कोको पाउडर"},
+{en:"Vanilla Essence",kn:"ವ್ಯಾನಿಲ್ಲಾ ಎಸೆನ್ಸ್",ta:"வனிலா எசன்ஸ்",te:"వనిల్లా ఎసెన్స్",hi:"वनीला एसेंस"}
+]},
+
+/* OTHERS */
+{cat:{en:"Others",kn:"ಇತರೆ",ta:"மற்றவை",te:"ఇతరవి",hi:"अन्य"},
+items:[
+{en:"Ketchup",kn:"ಕೆಚಪ್",ta:"கெட்சப்",te:"కెచప్",hi:"केचप"},
+{en:"Pickle",kn:"ಉಪ್ಪಿನಕಾಯಿ",ta:"ஊறுகாய்",te:"ఉప్పింకాయ",hi:"अचार"},
+{en:"Honey",kn:"ಜೇನು",ta:"தேன்",te:"తేనె",hi:"शहद"},
+{en:"Papad",kn:"ಪಾಪಡ್",ta:"பப்பட்",te:"పాపడ్",hi:"पापड़"},
+{en:"Sauce",kn:"ಸಾಸ್",ta:"சாஸ்",te:"సాస్",hi:"सॉस"},
+{en:"Mayonnaise",kn:"ಮಯೋನೇಸ್",ta:"மயோனெய்ஸ்",te:"మయోనైస్",hi:"मेयोनेज़"}
+]},
+
+/* MASALAS */
+{cat:{en:"Masalas",kn:"ಮಸಾಲೆಗಳು",ta:"மசாலா",te:"మసాలాలు",hi:"मसाले"},
+items:[
+{en:"Garam Masala",kn:"ಗರಂ ಮಸಾಲಾ",ta:"கரம் மசாலா",te:"గరం మసాలా",hi:"गरम मसाला"},
+{en:"Kitchen King Masala",kn:"ಕಿಚನ್ ಕಿಂಗ್ ಮಸಾಲಾ",ta:"கிச்சன் கிங் மசாலா",te:"కిచెన్ కింగ్ మసాలా",hi:"किचन किंग मसाला"},
+{en:"Pav Bhaji Masala",kn:"ಪಾವ್ ಭಾಜಿ ಮಸಾಲಾ",ta:"பாவ் பாஜி மசாலா",te:"పావ్ భాజీ మసాలా",hi:"पाव भाजी मसाला"},
+{en:"Chole Masala",kn:"ಚೋಲೆ ಮಸಾಲಾ",ta:"சோளே மசாலா",te:"చోలే మసాలా",hi:"छोले मसाला"},
+{en:"Rajma Masala",kn:"ರಾಜ್ಮಾ ಮಸಾಲಾ",ta:"ராஜ்மா மசாலா",te:"రాజ్మా మసాలా",hi:"राजमा मसाला"},
+{en:"Sabzi Masala",kn:"ಸಬ್ಜಿ ಮಸಾಲಾ",ta:"சப்ஜி மசாலா",te:"సబ్జీ మసాలా",hi:"सब्जी मसाला"},
+{en:"Biryani Masala",kn:"ಬಿರಿಯಾನಿ ಮಸಾಲಾ",ta:"பிரியாணி மசாலா",te:"బిర్యానీ మసాలా",hi:"बिरयानी मसाला"},
+{en:"Fish Curry Masala",kn:"ಮೀನು ಮಸಾಲಾ",ta:"மீன் மசாலா",te:"ఫిష్ మసాలా",hi:"फिश मसाला"},
+{en:"Egg Curry Masala",kn:"ಮೊಟ್ಟೆ ಮಸಾಲಾ",ta:"முட்டை மசாலா",te:"ఎగ్ మసాలా",hi:"अंडा मसाला"},
+{en:"Chicken Masala",kn:"ಚಿಕನ್ ಮಸಾಲಾ",ta:"சிக்கன் மசாலா",te:"చికెన్ మసాలా",hi:"चिकन मसाला"},
+{en:"Meat Masala",kn:"ಮಾಂಸ ಮಸಾಲಾ",ta:"மாமிச மசாலா",te:"మీట్ మసాలా",hi:"मीट मसाला"},
+{en:"Sambar Powder",kn:"ಸಾಂಬಾರ್ ಪುಡಿ",ta:"சாம்பார் பொடி",te:"సాంబార్ పొడి",hi:"सांभर पाउडर"},
+{en:"Rasam Powder",kn:"ರಸಂ ಪುಡಿ",ta:"ரசம் பொடி",te:"రసం పొడి",hi:"रसम पाउडर"},
+{en:"Chat Masala",kn:"ಚಾಟ್ ಮಸಾಲಾ",ta:"சாட் மசாலா",te:"చాట్ మసాలా",hi:"चाट मसाला"},
+{en:"Jaljira Powder",kn:"ಜಲಜೀರಾ ಪುಡಿ",ta:"ஜல்ஜீரா பொடி",te:"జల్జీరా పొడి",hi:"जलजीरा"}
+]},
+
+/* WASHING */
+{cat:{en:"Washing",kn:"ತೊಳೆಯುವ ವಸ್ತುಗಳು",ta:"துவைக்கும் பொருட்கள்",te:"శుభ్రపరిచే పదార్థాలు",hi:"धुलाई"},
+items:[
+{en:"Detergent Powder",kn:"ಡೆಟರ್ಜೆಂಟ್ ಪುಡಿ",ta:"டிடர்ஜெண்ட் பவுடர்",te:"డిటర్జెంట్ పౌడర్",hi:"डिटर्जेंट"},
+{en:"Liquid Detergent",kn:"ದ್ರವ ಡಿಟರ್ಜೆಂಟ್",ta:"திரவ டிடர்ஜெண்ட்",te:"లిక్విడ్ డిటర్జెంట్",hi:"लिक्विड डिटर्जेंट"},
+{en:"Soap Bar",kn:"ಸಾಬೂನು",ta:"சோப்பு",te:"సబ్బు",hi:"साबुन"},
+{en:"Dishwash Liquid",kn:"ಪಾತ್ರೆ ದ್ರವ",ta:"பாத்திர திரவம்",te:"డిష్ వాష్",hi:"बर्तन लिक्विड"}
+]},
+
+/* BATHROOM */
+{cat:{en:"Bathroom",kn:"ಬಾತ್‌ರೂಮ್",ta:"குளியலறை",te:"బాత్రూమ్",hi:"बाथरूम"},
+items:[
+{en:"Bathing Soap",kn:"ಸ್ನಾನ ಸಾಬೂನು",ta:"குளியல் சோப்பு",te:"స్నాన సబ్బు",hi:"नहाने का साबुन"},
+{en:"Shampoo",kn:"ಶಾಂಪೂ",ta:"ஷாம்பு",te:"షాంపూ",hi:"शैम्पू"},
+{en:"Conditioner",kn:"ಕಂಡೀಷನರ್",ta:"கண்டிஷனர்",te:"కండిషనర్",hi:"कंडीशनर"},
+{en:"Toothpaste",kn:"ಹಲ್ಲು ಪೇಸ್ಟ್",ta:"பல் துலக்கி",te:"టూత్‌పేస్ట్",hi:"टूथपेस्ट"},
+{en:"Toothbrush",kn:"ಹಲ್ಲು ಬ್ರಷ್",ta:"பல் தூரிகை",te:"టూత్ బ్రష్",hi:"टूथब्रश"},
+{en:"Handwash",kn:"ಕೈ ತೊಳೆಯುವ ದ್ರವ",ta:"கை கழுவும் திரவம்",te:"హ్యాండ్ వాష్",hi:"हैंडवॉश"},
+{en:"Face Wash",kn:"ಮುಖ ತೊಳೆಯುವ ದ್ರವ",ta:"முகம் கழுவும் திரவம்",te:"ఫేస్ వాష్",hi:"फेस वॉश"},
+{en:"Body Lotion",kn:"ಬಾಡಿ ಲೋಷನ್",ta:"பாடி லோஷன்",te:"బాడీ లోషన్",hi:"बॉडी लोशन"},
+{en:"Hair Oil",kn:"ಕೂದಲು ಎಣ್ಣೆ",ta:"முடி எண்ணெய்",te:"జుట్టు నూనె",hi:"बाल तेल"},
+{en:"Tissues",kn:"ಟಿಷ್ಯೂ",ta:"டிஷ்யூ",te:"టిష్యూస్",hi:"टिश्यू"},
+{en:"Sanitizer",kn:"ಸ್ಯಾನಿಟೈಸರ್",ta:"சானிடைசர்",te:"సానిటైజర్",hi:"सैनिटाइज़र"}
+]}
+
+];
+
+let index=0;
+let selected={};
+
+function render(){
+let c=data[index];
+let html=`<div class="catTitle">${c.cat[lang]}</div>`;
+c.items.forEach(item=>{
+let key=JSON.stringify(item);
+html+=`
+<div class="item">
+<input type="checkbox" onchange='toggle(${JSON.stringify(item)})' ${selected[key]?"checked":""}>
+<span>${item[lang]}</span>
+</div>`;
+});
+document.getElementById("card").innerHTML=html;
+}
+
+function next(){if(index<data.length-1){index++;render();}}
+function prev(){if(index>0){index--;render();}}
+
+function toggle(item){
+let key=JSON.stringify(item);
+if(selected[key]) delete selected[key];
+else selected[key]=item;
+}
+
+function showSelected(){
+let list=document.getElementById("selected");
+list.innerHTML="";
+for(let k in selected){
+let item=selected[k];
+list.innerHTML+=`<li>${item[lang]}</li>`;
+}
+}
+
+function resetAll(){
+selected={};
+document.getElementById("selected").innerHTML="";
+render();
+}
+
+</script>
+
+</body>
+</html>
